@@ -8,7 +8,7 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { Button, Input, Menu, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
 import { IconChevronDownOutline14 } from '../../compat/dsh-icons.tsx'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+
 import type { CommitMessageSettingsCardController } from './commit-message-card-controller.ts'
 import { commitMessageModelKey } from './commit-message-card-controller.ts'
 import css from './CommitMessageSettingsCard.module.css'

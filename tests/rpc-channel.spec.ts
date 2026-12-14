@@ -46,6 +46,16 @@ describe('/git channel registration contract', () => {
     } as never)
     const connection = await root.plugin(connectionPlugin, {})
     onTestFinished(() => connection.dispose())
+    const host = root.get('connection')
+    assert(host)
+    const modernAdmission = 'admit' in host && 'authentication' in host
+    const testPeer = modernAdmission ? host.createPeer({ principal: { kind: 'owner' } }) : undefined
+    if (modernAdmission) {
+      const dispose = host.authentication.register({
+        authenticate: request => (request.headers as Record<string, string>)['x-test-peer'] === 'owner' ? testPeer : undefined,
+      })
+      onTestFinished(dispose)
+    }
     const plugin = await root.plugin(git, {})
     try {
       const service = root.get('git')
@@ -58,13 +68,20 @@ describe('/git channel registration contract', () => {
         const route = routes.get('/git')
         assert(route, 'Git RPC route was not registered')
         expect(route.kind).toBe('prefix')
-        const host = root.get('connection')
-        assert(host)
         const server = createServer((request, response) => {
-          if (request.url?.startsWith('/?')) {
+          if (request.url === '/git/discover') {
+            if (modernAdmission) {
+              const admission = host.admit(request)
+              if ('rejection' in admission) {
+                response.writeHead(admission.rejection).end()
+                return
+              }
+              void route.handler(request, response, admission.peer).catch(error => response.destroy(error))
+            } else {
+              void route.handler(request, response).catch(error => response.destroy(error))
+            }
+          } else if (!modernAdmission && request.url?.startsWith('/?')) {
             if (host.authorizeIndex(request, response)) response.end()
-          } else if (request.url === '/git/discover') {
-            void route.handler(request, response).catch(error => response.destroy(error))
           } else {
             response.writeHead(404).end()
           }
@@ -85,18 +102,23 @@ describe('/git channel registration contract', () => {
         expect(denied.status).toBe(401)
         await denied.text()
 
-        const login = await fetch(host.authenticatedUrl(`${origin}/`), { redirect: 'manual' })
-        expect(login.status).toBe(303)
-        const cookie = login.headers.get('set-cookie')?.split(';')[0]
-        assert(cookie, 'DSH did not issue a browser session cookie')
-        await login.text()
-        headers.set('cookie', cookie)
+        if (modernAdmission) {
+          headers.set('x-test-peer', 'owner')
+        } else {
+          const login = await fetch(host.authenticatedUrl(`${origin}/`), { redirect: 'manual' })
+          expect(login.status).toBe(303)
+          const cookie = login.headers.get('set-cookie')?.split(';')[0]
+          assert(cookie, 'DSH did not issue a browser session cookie')
+          await login.text()
+          headers.set('cookie', cookie)
+        }
 
         const discovered = await discover()
         expect(discovered.status).toBe(200)
         const reply = await discovered.json()
         expect(reply).toMatchObject({ type: 'server-response', rpcId: 'discover-test', result: { ok: true, value: expect.any(String) } })
         expect(canonicalPath(reply.result.value, repository)).toBe(canonicalPath(repository, repository))
+        if (testPeer !== undefined) await testPeer.dispose()
       } finally {
         await web.dispose()
       }

@@ -68,6 +68,9 @@ const runtimePins = hostRuntimePins([
   dshView,
 ])
 
+/** Packages retired before newer supported releases; absent from both peer and dev lists. */
+const retiredPackages = ['@deepseek-ai/dsh-client-ui-settings-plugins']
+
 /** Published only on some supported releases; never part of the peer OR range. */
 const laneOnlyPackages = [
   '@deepseek-ai/dsh-util-code-language',
@@ -94,7 +97,12 @@ function publishedAt(name) {
 }
 
 const packages = Object.keys(manifest.devDependencies ?? {})
-  .filter(name => name.startsWith('@deepseek-ai/dsh-') && !laneOnlyPackages.includes(name))
+  .filter(name => name.startsWith('@deepseek-ai/dsh-') && !laneOnlyPackages.includes(name) && !retiredPackages.includes(name))
+for (const name of retiredPackages) {
+  if (!Object.hasOwn(manifest.devDependencies ?? {}, name)) continue
+  delete manifest.devDependencies[name]
+  console.log(`[upgrade] retired package removed from development dependencies: ${name}`)
+}
 if (packages.length === 0) throw new Error('No DSH development dependencies found')
 
 let changed = 0

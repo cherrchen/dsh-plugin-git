@@ -19,7 +19,7 @@
 
 ## 环境
 
-- Node.js `^22.19.0 || >=24.0.0` 与 pnpm 11（版本由 `packageManager` 钉定）；
+- Node.js `^24.22.3 || >=26.13.1` 与 pnpm 11（版本由 `packageManager` 钉定）；
 - `PATH` 中有 `git` —— Host service 运行的是真实的 Git 可执行文件；
 - 手动验证 Client 半部时，需要一个 DeepSeek Harness ≥ v0.1.5-rc.2 运行时及其 `dsh` CLI。
 

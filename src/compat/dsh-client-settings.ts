@@ -20,7 +20,7 @@ interface SettingsSlots {
 
 /** One namespaced settings section the plugin publishes. */
 interface SettingsSection<T> {
-  /** Namespace for the legacy `settings.plugin.item` keyed surface. */
+  /** Legacy settings namespace retained by the card API. */
   readonly namespace: string
   /** Property inside the plugin's Config object the `configForms` surface edits. */
   readonly configPath: string
@@ -67,12 +67,9 @@ function configSectionForm<T>(
 }
 
 /**
- * Register every section on every settings surface this package supports.
- * `settings.plugin.item` is keyed by namespace, so each section gets its own
- * card; `plugins.bundle.config` is keyed by package name, so all sections
- * compose into ONE registration there (a second same-key entry would shadow
- * or clash). Hosts that do not declare a slot leave that `inject` pending, so
- * each supported release renders only the surfaces it owns.
+ * Register every section on the settings surface shared by supported hosts.
+ * `plugins.bundle.config` is keyed by package name, so all sections compose
+ * into one registration there (a second same-key entry would shadow or clash).
  * @param settingsCtx - fiber that provides a settings read/write API.
  * @param options - locale, bundle key, sections, and the combined bundle component.
  */
@@ -94,17 +91,6 @@ function registerSettingsSurfaces(
   const commitSurface = options.commitMessage.mount(settingsCtx, forms.commitMessage)
   const worktreeSurface = options.worktrees.mount(settingsCtx, forms.worktrees)
   const slots = settingsCtx.slots as unknown as SettingsSlots
-  for (const section of [
-    { spec: options.commitMessage, surface: commitSurface },
-    { spec: options.worktrees, surface: worktreeSurface },
-  ] as const) {
-    settingsCtx.effect(() => slots.inject('settings.plugin.item', () => slots.register({
-      name: 'settings.plugin.item',
-      key: section.spec.namespace,
-      locale: options.locale,
-      inject: section.surface.inject,
-    }, section.spec.component)), `git: ${section.spec.namespace} settings card`)
-  }
   settingsCtx.effect(() => slots.inject('plugins.bundle.config', () => slots.register({
     name: 'plugins.bundle.config',
     key: options.bundleKey,

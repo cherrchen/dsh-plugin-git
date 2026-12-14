@@ -165,13 +165,11 @@ describe('Git client lifecycle', () => {
     } as never)
     const fiber = ctx.plugin({ inject, apply })
     await fiber.await()
-    expect(registrations.filter(entry => entry.name === 'settings.plugin.item').map(entry => entry.key))
-      .toEqual(['git-commit-message', 'git-worktrees'])
+    expect(registrations.some(entry => entry.name === 'settings.plugin.item')).toBe(false)
     expect(registrations.filter(entry => entry.name === 'plugins.bundle.config').map(entry => entry.key))
       .toEqual(['@dsh-electron/dsh-plugin-git'])
     expect(registrations.some(entry => entry.name === 'settings.plugins.tab')).toBe(false)
     await fiber.dispose()
-    expect(registrations.some(entry => entry.name === 'settings.plugin.item')).toBe(false)
     expect(registrations.some(entry => entry.name === 'plugins.bundle.config')).toBe(false)
   })
 
@@ -358,11 +356,57 @@ describe('Git client lifecycle', () => {
     ctx.provide('remote.session', session)
     const fiber = ctx.plugin({ inject, apply })
     await fiber.await()
-    const card = registrations.find(entry => entry.name === 'settings.plugin.item')
-    card?.inject?.().controller.setMode('custom')
+    const card = registrations.find(entry => entry.name === 'plugins.bundle.config')
+    card?.inject?.().commitMessage.setMode('custom')
     await vi.waitFor(() => {
-      expect(card?.inject?.().controller.getSnapshot().catalogStatus).toBe('ready')
+      expect(card?.inject?.().commitMessage.getSnapshot().catalogStatus).toBe('ready')
     })
+    await fiber.dispose()
+  })
+
+  it.each(['remote.models', 'both'] as const)('loads the model catalog through %s', async (source) => {
+    const ctx = new Context()
+    const registrations: Array<{ name?: string; inject?: () => { commitMessage: { setMode: (mode: 'inherit' | 'custom') => void; getSnapshot: () => { catalogStatus: string } } } }> = []
+    const sidebar = minimalSidebar()
+    ctx.provide('slots', {
+      inject: (_name: string, callback: () => unknown) => ctx.effect(() => callback() as () => void),
+      register: (entry: { name?: string; inject?: () => { commitMessage: { setMode: (mode: 'inherit' | 'custom') => void; getSnapshot: () => { catalogStatus: string } } } }) => {
+        registrations.push(entry)
+        return () => { registrations.splice(registrations.indexOf(entry), 1) }
+      },
+    } as never)
+    ctx.provide('connection', { rpc: { call: vi.fn() } } as never)
+    ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key, subscribe: () => () => {} } as never)
+    ctx.provide('sidebarRight', sidebar.sidebarRight as never)
+    ctx.provide('sidebarRightTabs', sidebar.sidebarRightTabs as never)
+    ctx.provide('configForms', {
+      get: () => ({
+        getSnapshot: () => ({ status: 'ready', value: {}, base: {}, user: {}, revision: 0, writable: true }),
+        subscribe: () => () => {},
+        mutate: vi.fn(async () => {}),
+      }),
+    } as never)
+    const models = {
+      token: 'models',
+      catalog() {
+        expect(this.token).toBe('models')
+        return Promise.resolve({ ok: true as const, value: { groups: [], failures: [] } })
+      },
+    }
+    const session = {
+      token: 'session',
+      modelCatalog: vi.fn(() => Promise.resolve({ ok: true as const, value: { groups: [], failures: [] } })),
+    }
+    ctx.provide('remote.models', models)
+    if (source === 'both') ctx.provide('remote.session', session)
+    const fiber = ctx.plugin({ inject, apply })
+    await fiber.await()
+    const card = registrations.find(entry => entry.name === 'plugins.bundle.config')
+    card?.inject?.().commitMessage.setMode('custom')
+    await vi.waitFor(() => {
+      expect(card?.inject?.().commitMessage.getSnapshot().catalogStatus).toBe('ready')
+    })
+    expect(session.modelCatalog).not.toHaveBeenCalled()
     await fiber.dispose()
   })
 })
