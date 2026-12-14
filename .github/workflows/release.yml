@@ -22,14 +22,25 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - name: Wait for successful CI on this tag commit
+      - uses: actions/checkout@v4
+
+      - name: Verify tag matches package version
+        run: |
+          PKG_TAG="v$(node -p "require('./package.json').version")"
+          if [ "$PKG_TAG" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($PKG_TAG)."
+            echo "::error::Run 'pnpm version:set <version>', commit, then tag the release commit."
+            exit 1
+          fi
+
+      - name: Wait for successful main CI on this tag commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_SHA: ${{ github.sha }}
         run: |
           deadline=$((SECONDS + 1800))
           while (( SECONDS < deadline )); do
-            runs=$(gh run list --workflow ci.yml --commit "$TAG_SHA" --event push --limit 100 \
+            runs=$(gh run list --workflow ci.yml --commit "$TAG_SHA" --branch main --event push --limit 100 \
               --json status,conclusion)
             if jq -e 'any(.[]; .status == "completed" and .conclusion == "success")' <<<"$runs" >/dev/null; then
               echo "CI passed for $GITHUB_REF_NAME ($TAG_SHA)"
@@ -43,8 +54,6 @@ jobs:
           done
           echo "::error::Timed out waiting for CI on $GITHUB_REF_NAME ($TAG_SHA)."
           exit 1
-
-      - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
         with:

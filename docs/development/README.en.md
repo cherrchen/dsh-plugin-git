@@ -25,7 +25,7 @@ The `prepare` script is `pnpm run build` (tsc declarations plus both bundle face
 | Set the version | `pnpm version:set <version>` (also accepts bump keywords such as `major`/`minor`/`patch`) |
 | Bump the version | `pnpm version:major` / `pnpm version:minor` / `pnpm version:patch` |
 
-CI runs in `.github/workflows/ci.yml` (tests on PRs, main pushes, and `v*` tag pushes); the release pipeline is below, and its execution status lives in the [npm-first-release plan](../plans/completed/npm-first-release.md). Contributor setup, the gate list, and the documentation duty are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+CI runs in `.github/workflows/ci.yml` (tests on PRs and main pushes; tag pushes do not trigger CI); the release pipeline is below, and its execution status lives in the [npm-first-release plan](../plans/completed/npm-first-release.md). Contributor setup, the gate list, and the documentation duty are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 DSH release pins are governed by the [compatibility contract](../reference/dsh-compatibility.md). Run `pnpm compat:check` after installing dependencies. Main CI validates the development pin with a frozen lockfile and requires every transitive DSH package in that lockfile to be the same version. When that pin is younger than 24 hours, **replace** `pnpm-workspace.yaml` `minimumReleaseAgeExclude` with its exact packages (pnpm 11.7 honors only the first version per package name). `.github/workflows/upgrade.yml` covers the other supported releases and is the only job that disables pnpm's 24-hour release cooldown. Manually dispatch it with an exact prerelease to evaluate a candidate without changing the support list.
 
@@ -46,14 +46,14 @@ git push origin HEAD --follow-tags
 
 The release commit is also what moves the [`CHANGELOG.md`](../../CHANGELOG.md) entries out of `[Unreleased]` and points the `[Unreleased]` compare link at the new tag; when a version number appears in the [`README.md`](../../README.md) installation section, the same commit moves it and re-records `README.i18n.yaml`.
 
-The tag must be `v` + the `package.json` version; otherwise the tag-triggered CI fails. `.github/workflows/release.yml` is triggered by the same `v*` tag push but does not repeat the tests: it queries `ci.yml` runs with `event=push` for the tag's exact commit SHA, waits for, and reuses a successful result. It stops when no successful run exists and times out after 30 minutes. Once CI succeeds:
+The tag must be `v` + the `package.json` version; otherwise Release fails before waiting for CI. `.github/workflows/release.yml` is triggered by a `v*` tag push but does not repeat the tests: it queries `ci.yml` runs with `event=push` on `main` for the tag's exact commit SHA, waits for, and reuses a successful result. PR runs, other-branch runs, and failed main runs cannot authorize a release. It stops when no qualifying successful run exists and times out after 30 minutes. Once CI succeeds:
 
 1. `pnpm install --frozen-lockfile` restores the build environment;
 2. `pnpm pack --pack-destination dist` produces the single tarball;
 3. `npm publish <tarball> --access public --provenance` publishes to npm;
 4. `gh release create --verify-tag --generate-notes` attaches that same tarball to the GitHub Release.
 
-A tag therefore runs CI once. If tag CI fails, fix it and rerun CI for that tag before rerunning the Release workflow; do not move the tag.
+The tag itself therefore triggers no CI and only reuses the commit's existing main CI. If main CI fails, fix it and rerun CI before rerunning the Release workflow; do not move the tag.
 
 ### npm auth: token for the first release, then OIDC
 

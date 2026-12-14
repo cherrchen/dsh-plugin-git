@@ -9,7 +9,7 @@
 ### Changed
 
 - 支持 DSH `0.3.0-rc.1`，将精确支持集合收缩为 `0.2.2-rc.5` 与 `0.3.0-rc.1`。Client 运行于 React 19，设置页模型目录改用 `remote.models.catalog()` 并保留旧宿主回退，移除已退役的 settings-plugins 包；Node 要求提升为 `^24.22.3 || >=26.13.1`。
-- tag 触发的 CI 现在承担发版验证；Release 等待同一 tag commit 上成功的 CI 结果，不再重复测试与构建门禁，以节省 Actions Runner Time。
+- Release 复用同一提交在 main 分支上成功的 CI，不再触发单独的 tag CI，也不重复测试与构建门禁；tag 与包版本校验仍作为 Release 的独立门禁。
 
 ## [0.2.14] — 2026-11-19
 

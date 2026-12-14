@@ -25,7 +25,7 @@
 | 设置版本号 | `pnpm version:set <version>`（也接受 `major`/`minor`/`patch` 等 bump 关键字） |
 | 提升版本号 | `pnpm version:major` / `pnpm version:minor` / `pnpm version:patch` |
 
-CI 在 `.github/workflows/ci.yml`（PR、main push 与 `v*` tag push 跑测试），发布流水线见下节，执行状态见 [npm-first-release 计划](../plans/completed/npm-first-release.md)。贡献者的环境搭建、门禁清单与文档义务见 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)。
+CI 在 `.github/workflows/ci.yml`（PR 与 main push 跑测试；tag push 不触发 CI），发布流水线见下节，执行状态见 [npm-first-release 计划](../plans/completed/npm-first-release.md)。贡献者的环境搭建、门禁清单与文档义务见 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)。
 
 DSH 版本 pin 由[兼容契约](../reference/dsh-compatibility.md)管理。安装依赖后运行 `pnpm compat:check`；主 CI 用冻结锁文件验证开发 pin，并要求锁文件里的传递 DSH 包也是这个版本。开发 pin 发布未满 24 小时时，用该 pin 的精确包**替换** `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`（pnpm 11.7 对同名包只认第一条版本）。`.github/workflows/upgrade.yml` 回归其余已支持版本，只在该 job 关闭 pnpm 的 24 小时发布冷却。手动 dispatch 可传入精确 prerelease 版本评估候选，该流程不会更改支持清单。
 
@@ -46,14 +46,14 @@ git push origin HEAD --follow-tags
 
 发布提交同时负责把 [`CHANGELOG.md`](../../CHANGELOG.md) 的 `[Unreleased]` 条目落到新版本号之下，并把 `[Unreleased]` 的比较链接指向该 tag；当 [`README.md`](../../README.md) 安装一节中出现版本号时，同一个提交负责同步它并重新登记 `README.i18n.yaml`。
 
-tag 必须是 `v` + `package.json` 的版本，否则 tag 触发的 CI 会失败。`.github/workflows/release.yml` 由同一个 `v*` tag 推送触发，但不重复执行测试：它按 tag 的精确 commit SHA 查询该提交上 `event=push` 的 `ci.yml` 运行，等待并复用成功结果；没有成功结果时终止，超时为 30 分钟。确认 CI 成功后：
+tag 必须是 `v` + `package.json` 的版本，否则 Release 在等待 CI 前就会失败。`.github/workflows/release.yml` 由 `v*` tag 推送触发，但不重复执行测试：它按 tag 的精确 commit SHA 查询该提交在 `main` 分支上 `event=push` 的 `ci.yml` 运行，等待并复用成功结果；PR CI、其他分支运行或失败的 main CI 都不能作为发版依据。没有符合条件的成功结果时终止，超时为 30 分钟。确认 CI 成功后：
 
 1. `pnpm install --frozen-lockfile` 恢复构建环境；
 2. `pnpm pack --pack-destination dist` 产出唯一 tarball；
 3. `npm publish <tarball> --access public --provenance` 发布到 npm；
 4. `gh release create --verify-tag --generate-notes`，GitHub Release 附同一个 tarball。
 
-因此同一 tag 只跑一轮 CI。若 tag CI 失败，先修复并重跑该 tag 的 CI，再重新运行 Release 工作流；不要重新打 tag。
+因此 tag 本身不触发 CI，只复用该提交已有的 main CI。若 main CI 失败，先修复并重跑 CI，再重新运行 Release 工作流；不要重新打 tag。
 
 ### npm 认证：token 首发 → OIDC 常态
 
