@@ -6,6 +6,8 @@ All notable changes to this package are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.2.15] — 2026-12-14
+
 ### Changed
 
 - Support DSH `0.3.0-rc.1` and reduce the exact supported set to `0.2.2-rc.5` and `0.3.0-rc.1`. The Client runs on React 19, the settings model catalog uses `remote.models.catalog()` with the previous host fallback, and the retired settings-plugins package is removed. Node `^24.22.3 || >=26.13.1` is now required.
@@ -242,7 +244,8 @@ First tagged version: one portable Host service, one Client bundle, and an optio
 - Optional `ctx.inject(['desktop'], ...)` child fiber using `shell.showItemInFolder`, `shell.openPath`, and `notification.show`.
 - Documentation library under `docs/`, the `pnpm docs:check` machine check, the `version:set` script, a tag-triggered release workflow, the bilingual README pair, and its `README.i18n.yaml` hash record.
 
-[Unreleased]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.14...HEAD
+[Unreleased]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.15...HEAD
+[0.2.15]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.14...v0.2.15
 [0.2.14]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.13...v0.2.14
 [0.2.13]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.11...v0.2.12

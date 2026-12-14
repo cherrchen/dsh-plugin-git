@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.2.15] — 2026-12-14
+
 ### Changed
 
 - 支持 DSH `0.3.0-rc.1`，将精确支持集合收缩为 `0.2.2-rc.5` 与 `0.3.0-rc.1`。Client 运行于 React 19，设置页模型目录改用 `remote.models.catalog()` 并保留旧宿主回退，移除已退役的 settings-plugins 包；Node 要求提升为 `^24.22.3 || >=26.13.1`。
@@ -242,7 +244,8 @@
 - 可选的 `ctx.inject(['desktop'], ...)` child fiber，使用 `shell.showItemInFolder`、`shell.openPath` 与 `notification.show`。
 - `docs/` 文档库、`pnpm docs:check` 机器校验、`version:set` 脚本、tag 触发的 release 工作流、双语 README 配对及其 `README.i18n.yaml` hash 记录。
 
-[Unreleased]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.14...HEAD
+[Unreleased]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.15...HEAD
+[0.2.15]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.14...v0.2.15
 [0.2.14]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.13...v0.2.14
 [0.2.13]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/cherrchen/dsh-plugin-git/compare/v0.2.11...v0.2.12

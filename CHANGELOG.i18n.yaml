@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   git hash-object CHANGELOG.md CHANGELOG.zh.md
-CHANGELOG.md: ad643fe3fc832de8ad05698ddbed9324bd940d5c
-CHANGELOG.zh.md: 7ffcc665e17408c7efcd5957f6fa9f36e5dd1cb2
+CHANGELOG.md: bac3b884b7e0ab5ed9ac1bea986e949ea32b2eba
+CHANGELOG.zh.md: 311152ea393d96bbad34fe354c2993951ddf74a7

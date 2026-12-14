@@ -1,7 +1,7 @@
 {
   "name": "@dsh-electron/dsh-plugin-git",
   "description": "Portable Git repository service and DSH client experience",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "publishConfig": {
     "access": "public"
   },
@@ -68,7 +68,6 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0 || ~4.2.0",
-    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-agent-default-model": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-api-session-controller": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-client-connection": "0.2.2-rc.5 || 0.3.0-rc.1",
@@ -81,6 +80,7 @@
     "@deepseek-ai/dsh-client-ui-settings": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.5 || 0.3.0-rc.1",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-llm": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-settings": "0.2.2-rc.5 || 0.3.0-rc.1",
     "@deepseek-ai/dsh-subprocess": "0.2.2-rc.5 || 0.3.0-rc.1",
@@ -146,10 +146,10 @@
     "simple-icons": "16.31.0",
     "tsdown": "^0.22.0",
     "typescript": "^6.0.3",
+    "use-sync-external-store": "^1.6.0",
     "vite": "^8.3.5",
     "vitest": "^4.1.12",
-    "zustand": "~4.4.7",
-    "use-sync-external-store": "^1.6.0"
+    "zustand": "~4.4.7"
   },
   "dsh": {
     "bundle": {
