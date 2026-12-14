@@ -9,20 +9,20 @@ permissions:
   contents: write
   id-token: write
 
+concurrency:
+  group: ${{ github.repository }}-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.7.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.19.0
-          cache: pnpm
 
       - name: Verify tag matches package version
         run: |
@@ -33,12 +33,38 @@ jobs:
             exit 1
           fi
 
-      - run: pnpm install --frozen-lockfile
+      - name: Wait for successful main CI on this tag commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_SHA: ${{ github.sha }}
+        run: |
+          deadline=$((SECONDS + 1800))
+          while (( SECONDS < deadline )); do
+            runs=$(gh run list --workflow ci.yml --commit "$TAG_SHA" --branch main --event push --limit 100 \
+              --json status,conclusion)
+            if jq -e 'any(.[]; .status == "completed" and .conclusion == "success")' <<<"$runs" >/dev/null; then
+              echo "CI passed for $GITHUB_REF_NAME ($TAG_SHA)"
+              exit 0
+            fi
+            if jq -e 'length > 0 and all(.[]; .status == "completed" and .conclusion != "success")' <<<"$runs" >/dev/null; then
+              echo "::error::CI for $GITHUB_REF_NAME ($TAG_SHA) completed without success. Fix CI before releasing."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "::error::Timed out waiting for CI on $GITHUB_REF_NAME ($TAG_SHA)."
+          exit 1
 
-      - run: pnpm test
-      - run: pnpm docs:check
-      - run: pnpm build
-      - run: pnpm test:artifact
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
 
       - name: Pack tarball
         id: pack

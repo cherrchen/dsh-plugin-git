@@ -1,5 +1,7 @@
 /** Test-only loopback host. No personal credentials or external network access. */
 import { execFile, execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -170,6 +172,16 @@ globalThis.fetch = async (input, init) => {
 
 export default defineConfig({
   root: dirname(fileURLToPath(import.meta.url)),
+  resolve: {
+    alias: ['@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-client-ui-slots'].map(name => ({
+      find: name,
+      replacement: (() => {
+        const root = dirname(createRequire(import.meta.url).resolve(`${name}/package.json`))
+        const modern = join(root, 'src/client/index.ts')
+        return existsSync(modern) ? modern : join(root, 'src/index.ts')
+      })(),
+    })),
+  },
   server: { host: '127.0.0.1', port: 4179, strictPort: true, fs: { allow: [resolve('.')] } },
   plugins: [{
     name: 'isolated-auth-fixtures',

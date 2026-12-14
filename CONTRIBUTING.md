@@ -19,7 +19,7 @@ The package is pre-1.0: the API and versioning may change between minor releases
 
 ## Environment
 
-- Node.js `^22.19.0 || >=24.0.0` and pnpm 11 (`packageManager` pins the version);
+- Node.js `^24.22.3 || >=26.13.1` and pnpm 11 (`packageManager` pins the version);
 - `git` on `PATH` — the Host service runs the real Git executable;
 - a DeepSeek Harness runtime ≥ v0.1.5-rc.2 with the `dsh` CLI for manual verification of the Client half.
 

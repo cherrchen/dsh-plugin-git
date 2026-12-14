@@ -4,7 +4,24 @@
 
 ## 适配波次状态
 
-自 `dsh-v0.1.5-rc.2` 至 `dsh-v0.2.2-rc.5` 的兼容晋级覆盖区间内二十七个精确上游发行版，全部纳入支持清单。清单写入 [`src/compat/dsh-version.ts`](../../src/compat/dsh-version.ts)，`pnpm compat:check` 与升级 CI 矩阵覆盖除开发 pin 外的全部非默认版本。跨版本行为由 [`src/compat/`](../../src/compat) 内的结构探测承担；下文各节保留晋级时的接口差异评估记录。`0.2.2-rc.5` 是一次围绕网页搜索默认提供方的小版本，其发布包已于 2026-11-18 上架 npm，插件接缝只剩本插件不消费的网页搜索接缝，发布包验证与逐车道证据见下文 `0.2.2-rc.5` 的适配记录。
+当前仅承诺支持两个精确上游发行版：`0.2.2-rc.5` 与 `0.3.0-rc.1`。清单写入 [`src/compat/dsh-version.ts`](../../src/compat/dsh-version.ts)，`pnpm compat:check` 与升级 CI 矩阵覆盖除开发 pin 外的全部非默认版本。下文各节保留历史晋级时的接口差异评估记录，不代表旧版本仍受支持。开发 pin 为 `0.2.2-rc.5`，Node 下限为 `^24.22.3 || >=26.13.1`。
+
+## 2026-12-14 适配：0.3.0-rc.1 与支持范围收缩
+
+本轮比较上游标签 `dsh-v0.2.2-rc.5..dsh-v0.3.0-rc.1` 的插件接缝目录，并以 npm 发布包重建安装树。升级指南见上游 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/`、`v0.2.3-alpha.2/react-19-client-runtime/`、`client-packages-dynamic-plugins/`、`factory-content-roots/`、`hoc-slot-children-outlet/`、`list-item-roots/`、`v0.2.3-alpha.3/models-remote/` 与 `v0.2.2-rc.2/connection-page-peer/`。
+
+| 接缝 | 变更与处置 |
+| --- | --- |
+| React / Node | Client 改用 React `19.3.1` 与 React 19 类型；peer、开发依赖、锁文件同步。Node 下限改为 `^24.22.3 || >=26.13.1`，主 CI、升级矩阵与发布 job 使用 `24.22.3`。`use-sync-external-store` 统一到 `1.7.0`，消除 zustand 旧副本不声明 React 19 peer 的问题。 |
+| 模型目录 | `remote.session.modelCatalog()` 迁至 `remote.models.catalog()`。设置卡片结构探测新服务并保留旧服务回退；返回值形状不变，提交信息 LLM 生成路径不变。 |
+| 设置插件包 | `@deepseek-ai/dsh-client-ui-settings-plugins` 已删除。移除 peer、开发依赖、Client 类型导入与 inject 条目；两版均通过 `plugins.bundle.config` 注册单一配置卡。升级脚本在候选车道移除该退役包。 |
+| 动态 Client 包 | `ui-primitives` / `ui-slots` 在 `0.3.0-rc.1` 变为 `immediately` 动态插件，包根 Node 入口不再导出组件；`0.2.2-rc.5` 又没有 `/client` 导出。因此保留两版均受支持的包根 specifier，Vitest 与 Playwright 将包根别名到发布包内的 `src/client/index.ts`，避免在 Node 执行浏览器 module-table wrapper。生产 bundle 继续把包根 externalize，由宿主 module table 解析。 |
+| DOM 插槽包装 | 新宿主为 Factory、hoc children 与 list item 增加包装元素；插件 CSS 与 DOM 查询不依赖这些插槽包装的直接子节点，无需改动。 |
+| Connection | 生产 `connection.rpc.handle` / `rpc.call` 契约不变。集成测试按结构探测旧 `authorizeIndex` / `authenticatedUrl` 与新 `admit` / `connection.authentication` 两种准入 API，继续覆盖无凭据 401 与已认证发现。 |
+| Git / credentials / Session / LLM | subprocess 独立 argv、凭据 key/ref、`agents.get` / `workingDirectory.get` / `set`、`useSessions(...byId[id].cwd)`、LLM `stream` / `text-delta` 与 `currentSelection()` 调用形状不变。 |
+| 共享运行时 | `0.2.2-rc.5` 使用 Cordis `4.1.0` / schemastery `3.19.0`；`0.3.0-rc.1` 使用 Cordis `4.2.0` / schemastery `3.20.0`。peer 分别接受 `~4.1.0 || ~4.2.0`，dependency 接受 `~3.19.0 || ~3.20.0`。 |
+
+`0.3.0-rc.1` 候选矩阵在 macOS arm64 / Node `24.22.3` / pnpm `11.7.0` 上通过 bootstrap、upgrade、install、peer、compat、test、docs、build、artifact 与 pack；隔离浏览器 fixture 通过 28 项。完整 DSH Web/Desktop 宿主、真实远程账号和 Linux/Windows 仍由 CI 覆盖。
 
 ## 2026-10-28 适配：0.2.1-rc.4 / 0.2.2-alpha.2
 
@@ -214,43 +231,18 @@ git diff dsh-v0.2.2-rc.4 dsh-v0.2.2-rc.5 -- packages/client packages/api package
 
 唯一版本清单位于 [`src/compat/dsh-version.ts`](../../src/compat/dsh-version.ts)：
 
-- `0.1.5-rc.2`
-- `0.1.5-rc.3`
-- `0.1.6-alpha.1`
-- `0.1.6-alpha.2`
-- `0.1.7-alpha.1`
-- `0.1.7-alpha.2`
-- `0.1.7-rc.1`
-- `0.1.7-rc.2`
-- `0.2.0-rc.1`
-- `0.2.0-rc.2`
-- `0.2.1-alpha.1`
-- `0.2.1-alpha.2`
-- `0.2.1-alpha.3`
-- `0.2.1-alpha.4`
-- `0.2.1-alpha.5`
-- `0.2.1-rc.1`
-- `0.2.1-rc.2`
-- `0.2.1-rc.3`
-- `0.2.1-rc.4`
-- `0.2.1-rc.5`
-- `0.2.2-alpha.2`
-- `0.2.2-alpha.3`
-- `0.2.2-rc.1`
-- `0.2.2-rc.2`
-- `0.2.2-rc.3`
-- `0.2.2-rc.4`
 - `0.2.2-rc.5`
+- `0.3.0-rc.1`
 
-每个 `@deepseek-ai/dsh-*` peer dependency 使用由清单生成的精确 OR 范围。`engines.dsh` 声明与 peer OR 完全相同的精确 OR：自 `0.2.1-alpha.4` 起宿主准入预检在该字段存在时只读它，更早宿主继续读 peer OR；`pnpm compat:check` 强制两者与唯一清单一致。开发依赖与提交锁文件统一 pin 到 `0.2.0-rc.2`。`0.2.2-rc.5` 已写入清单、peer OR 与 `engines.dsh`，其发布包验证与逐车道证据记录在上一节。主 CI 使用冻结锁文件与 `pnpm peers check` 验证此开发 pin；DSH 兼容矩阵 CI 从唯一清单选取其余受支持版本，逐版本重新解析依赖并运行 peer 检查、兼容检查、测试、文档检查、构建与 artifact 检查。手动 dispatch 可将矩阵指向一个尚未承诺支持的精确 prerelease，以候选模式验证。清单按版本顺序排列并只增不减，已承诺版本不会被后续晋级移除；兼容代码按服务和导出结构选择旧、新接口，不按版本号分支。
+每个 `@deepseek-ai/dsh-*` peer dependency 使用由清单生成的精确 OR 范围。`engines.dsh` 声明与 peer OR 完全相同的精确 OR；两个受支持宿主都会读取它，`pnpm compat:check` 强制两者与唯一清单一致。开发依赖与提交锁文件统一 pin 到 `0.2.2-rc.5`。主 CI 使用冻结锁文件与 `pnpm peers check` 验证此开发 pin；DSH 兼容矩阵 CI 从唯一清单选取 `0.3.0-rc.1`，重新解析依赖并运行 peer 检查、兼容检查、测试、文档检查、构建与 artifact 检查。手动 dispatch 可将矩阵指向一个尚未承诺支持的精确 prerelease，以候选模式验证。兼容代码按服务和导出结构选择旧、新接口，不按版本号分支。
 本地可用 `node scripts/run-dsh-matrix.mjs --offline <仓库外新目录>` 按唯一清单逐车道复制当前源码、沿用 `upgrade-dsh.mjs`、冻结安装和正式门禁，记录每车道退出码与日志。离线模式只读取公开版本元数据，安装及其 Node 脚本禁止网络，并使用独立 store/cache；缺失的离线元数据或包会使该车道保持未验证。需要联网安装时，须另获授权后显式使用 `--online-install`，不改变主工作树 pin/锁文件。`compat:check` 的声明检查不能替代这些车道。
 
-跨版本运行时：0.1.5-rc.2 至 0.1.6-alpha.2 使用 Cordis `4.0.2` / schemastery `3.18.2`；0.1.7-alpha.1 使用 `4.0.3` / `3.18.3`；0.1.7-alpha.2 至 0.2.0-rc.2 使用 `4.0.4` / `3.18.4`；0.2.1-alpha.1 与 0.2.1-alpha.2 使用 `4.0.5-alpha.1` / `3.18.5-alpha.1`；0.2.1-alpha.3 至 0.2.1-alpha.5 使用 `4.0.5-alpha.2` / `3.18.5-alpha.2`；0.2.1-rc.1 至 0.2.1-rc.5 改用正式版 `4.0.5` / `3.18.5`；0.2.2-alpha.2 使用 `4.0.6-alpha.1` / `3.18.6-alpha.1`，由新增 `|| ~4.0.6-alpha.1` / `|| ~3.18.6-alpha.1` 接受；0.2.2-alpha.3 使用 `4.0.6-alpha.2` / `3.18.6-alpha.2`，由追加的 `|| ~4.0.6-alpha.2` / `|| ~3.18.6-alpha.2` 接受；0.2.2-rc.1 至 0.2.2-rc.5 使用同一对正式版 `4.1.0` / `3.19.0`，落在基础范围内。0.2.1 宿主声明的 prerelease 下限分别由 peer `|| ~4.0.5-alpha.1 || ~4.0.5-alpha.2` 与 dependency `|| ~3.18.5-alpha.1 || ~3.18.5-alpha.2` 接受；rc 车道的正式版副本落在 `>=4.0.2 <5` 与 `>=3.18.2 <4` 基础范围内，无需新增 OR 子句；开发 pin 保持 `0.2.0-rc.2`。0.1.5-rc.3 把 Cordis 与 schemastery 从 caret 改写为精确 `4.0.2` / `3.18.2`，与 rc.2 是同一对副本；`scripts/upgrade-dsh.mjs` 与 `scripts/check-dsh-compat.mjs` 的下限解析把 caret、波浪号与精确 pin 统一按声明下限处理。
+跨版本运行时：`0.2.2-rc.5` 使用 Cordis `4.1.0` / schemastery `3.19.0`；`0.3.0-rc.1` 使用 Cordis `4.2.0` / schemastery `3.20.0`，分别由 `~4.1.0 || ~4.2.0` 与 `~3.19.0 || ~3.20.0` 接受。下文历史运行时不代表当前承诺范围。
 
 
 `dsh-client-ui-primitives` 的发布 bundle 导入 `diff`，但上游没有将其声明为运行时依赖。本插件将 `diff`（`>=9 <10`）声明为 peer。alpha.2 的 bundle 还导入 `simple-icons@16.31.0`，同样未声明运行时依赖；本插件将 `simple-icons`（`>=16.31.0 <17`）声明为 peer，并以 `16.31.0` 做开发依赖 pin。这样严格依赖解析器也能满足上游 bundle 的导入。
 
-`@deepseek-ai/dsh-credentials` 是唯一不随全量清单取范围的 peer：本功能完整 `ctx.credentials` seam 的已验证子集自 `0.2.0-rc.2` 起，其 peer OR 只覆盖 [`src/compat/dsh-version.ts`](../../src/compat/dsh-version.ts) 中 `CREDENTIALS_SEAM_DSH_RELEASES` 声明的 canonical 子集（`0.2.0-rc.2` 至 `0.2.2-rc.5`），并标记 `peerDependenciesMeta.optional`；`pnpm compat:check` 按该子集校验。更早开发车道通过安装 hook 省略根包的 optional peer 开发依赖，构建/测试安装树没有该包：宿主仍能安装、加载本插件并运行本地 Git，远程平台边界把缺失 seam 结构性探测为 `credentials-missing` 的 `off`（见[远程平台 RPC](remote-platform-rpc.md)），不会要求安装不存在的版本。
+`@deepseek-ai/dsh-credentials` 的 peer OR 覆盖 [`src/compat/dsh-version.ts`](../../src/compat/dsh-version.ts) 中 `CREDENTIALS_SEAM_DSH_RELEASES` 声明的 canonical 子集；当前两个受支持版本均包含完整 seam。该 peer 仍标记 `peerDependenciesMeta.optional`，缺失时远程平台边界把 seam 结构性探测为 `credentials-missing` 的 `off`（见[远程平台 RPC](remote-platform-rpc.md)）。
 
 ## 0.1.5-rc.3 接口差异评估
 

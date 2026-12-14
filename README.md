@@ -220,7 +220,7 @@ The package is published to npm as `@dsh-electron/dsh-plugin-git` (MIT; latest `
 <a id="development"></a>
 ## Development
 
-Use Node.js `^22.19` or `>=24` with pnpm 11.
+Use Node.js `^24.22.3` or `>=26.13.1` with pnpm 11.
 
 ```sh
 pnpm install --frozen-lockfile

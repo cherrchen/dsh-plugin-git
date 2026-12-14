@@ -8,7 +8,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import { GitRemoteFeature, gitLabNoticeKeys, remoteNoticeKeys } from './remote.ts'
 import type { RemoteTarget } from './remote/remote-view.ts'
@@ -227,14 +227,15 @@ export function apply(ctx: ClientContext): void {
     getForm: () => CommitMessageSettingsForm<CommitMessageCardSettings>,
   ): { inject: () => { controller: CommitMessageSettingsCardController } } => {
     const loadCatalog: CommitMessageCatalogLoader = async () => {
-      const session = settingsCtx.get('remote.session') as {
-        modelCatalog?: () => Promise<
-          | { ok: true; value: { groups: readonly CommitMessageCatalogGroup[]; failures: readonly unknown[] } }
-          | { ok: false }
-        >
-      } | undefined
-      if (session?.modelCatalog === undefined) return undefined
-      const response = await session.modelCatalog()
+      type CatalogResponse = Promise<
+        | { ok: true; value: { groups: readonly CommitMessageCatalogGroup[]; failures: readonly unknown[] } }
+        | { ok: false }
+      >
+      const models = settingsCtx.get('remote.models') as { catalog?: () => CatalogResponse } | undefined
+      const session = settingsCtx.get('remote.session') as { modelCatalog?: () => CatalogResponse } | undefined
+      const catalog = models?.catalog?.bind(models) ?? session?.modelCatalog?.bind(session)
+      if (catalog === undefined) return undefined
+      const response = await catalog()
       if (!response.ok) return undefined
       return { groups: response.value.groups, partial: response.value.failures.length > 0 }
     }

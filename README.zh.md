@@ -220,7 +220,7 @@ Commit message 生成在宿主侧按需启用：需要 LLM runtime 与可解析�
 <a id="development"></a>
 ## 开发
 
-使用 Node.js `^22.19` 或 `>=24` 与 pnpm 11。
+使用 Node.js `^24.22.3` 或 `>=26.13.1` 与 pnpm 11。
 
 ```sh
 pnpm install --frozen-lockfile

@@ -9,7 +9,7 @@ Holds **how this package is developed, tested, built, and released**: environmen
 
 ## Quick entry
 
-Toolchain: Node.js `^22.19.0 || >=24.0.0`, pnpm 11 (pinned via `packageManager`).
+Toolchain: Node.js `^24.22.3 || >=26.13.1`, pnpm 11 (pinned via `packageManager`).
 
 The `prepare` script is `pnpm run build` (tsc declarations plus both bundle faces): a git install of this package runs it on the installing machine. Inside a checkout, run `pnpm build` explicitly.
 
@@ -25,7 +25,7 @@ The `prepare` script is `pnpm run build` (tsc declarations plus both bundle face
 | Set the version | `pnpm version:set <version>` (also accepts bump keywords such as `major`/`minor`/`patch`) |
 | Bump the version | `pnpm version:major` / `pnpm version:minor` / `pnpm version:patch` |
 
-CI runs in `.github/workflows/ci.yml` (tests on PRs and main pushes); the release pipeline is below, and its execution status lives in the [npm-first-release plan](../plans/completed/npm-first-release.md). Contributor setup, the gate list, and the documentation duty are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+CI runs in `.github/workflows/ci.yml` (tests on PRs and main pushes; tag pushes do not trigger CI); the release pipeline is below, and its execution status lives in the [npm-first-release plan](../plans/completed/npm-first-release.md). Contributor setup, the gate list, and the documentation duty are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 DSH release pins are governed by the [compatibility contract](../reference/dsh-compatibility.md). Run `pnpm compat:check` after installing dependencies. Main CI validates the development pin with a frozen lockfile and requires every transitive DSH package in that lockfile to be the same version. When that pin is younger than 24 hours, **replace** `pnpm-workspace.yaml` `minimumReleaseAgeExclude` with its exact packages (pnpm 11.7 honors only the first version per package name). `.github/workflows/upgrade.yml` covers the other supported releases and is the only job that disables pnpm's 24-hour release cooldown. Manually dispatch it with an exact prerelease to evaluate a candidate without changing the support list.
 
@@ -46,13 +46,14 @@ git push origin HEAD --follow-tags
 
 The release commit is also what moves the [`CHANGELOG.md`](../../CHANGELOG.md) entries out of `[Unreleased]` and points the `[Unreleased]` compare link at the new tag; when a version number appears in the [`README.md`](../../README.md) installation section, the same commit moves it and re-records `README.i18n.yaml`.
 
-The tag must be `v` + the `package.json` version; otherwise the workflow stops at its first step. `.github/workflows/release.yml` is triggered by `v*` tag pushes and runs one sequential job:
+The tag must be `v` + the `package.json` version; otherwise Release fails before waiting for CI. `.github/workflows/release.yml` is triggered by a `v*` tag push but does not repeat the tests: it queries `ci.yml` runs with `event=push` on `main` for the tag's exact commit SHA, waits for, and reuses a successful result. PR runs, other-branch runs, and failed main runs cannot authorize a release. It stops when no qualifying successful run exists and times out after 30 minutes. Once CI succeeds:
 
-1. Verify the tag matches the `package.json` version;
-2. `pnpm install --frozen-lockfile` → `pnpm test` → `pnpm docs:check` → `pnpm build` → `pnpm test:artifact`;
-3. `pnpm pack --pack-destination dist` produces the single tarball;
-4. `npm publish <tarball> --access public --provenance` publishes to npm;
-5. `gh release create --verify-tag --generate-notes` attaches that same tarball to the GitHub Release.
+1. `pnpm install --frozen-lockfile` restores the build environment;
+2. `pnpm pack --pack-destination dist` produces the single tarball;
+3. `npm publish <tarball> --access public --provenance` publishes to npm;
+4. `gh release create --verify-tag --generate-notes` attaches that same tarball to the GitHub Release.
+
+The tag itself therefore triggers no CI and only reuses the commit's existing main CI. If main CI fails, fix it and rerun CI before rerunning the Release workflow; do not move the tag.
 
 ### npm auth: token for the first release, then OIDC
 
@@ -63,7 +64,7 @@ npm can only bind a Trusted Publisher once the package exists, so the first rele
 | First release | Repository secret `NPM_TOKEN` (Automation token with publish access) written into a temporary npmrc under `$RUNNER_TEMP` | The package does not exist on npm yet, so no Trusted Publisher can be bound |
 | Afterwards | OIDC trusted publishing (`id-token: write`, no long-lived credential) | A Trusted Publisher bound to this package on npmjs.com (repository `cherrchen/dsh-plugin-git` + workflow filename `release.yml`), then delete `NPM_TOKEN` |
 
-- The workflow installs npm `>=11.5.1` explicitly: the npm 10 that ships with Node 22.x does not support trusted publishing;
+- The workflow installs npm `>=11.5.1` explicitly: confirm that the npm 11 bundled with Node 24.x meets the trusted-publishing floor;
 - Both modes pass `--provenance` (public repository + `id-token: write`), so published artifacts carry a verifiable source;
 - The run log marks the mode actually used with `::notice title=npm auth::`;
 - After a failure, re-run the workflow for that tag from the Actions UI; npm rejects republishing an existing version (E403), so shipped versions only move forward through a new version number.

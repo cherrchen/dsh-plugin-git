@@ -6,6 +6,11 @@ All notable changes to this package are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- Support DSH `0.3.0-rc.1` and reduce the exact supported set to `0.2.2-rc.5` and `0.3.0-rc.1`. The Client runs on React 19, the settings model catalog uses `remote.models.catalog()` with the previous host fallback, and the retired settings-plugins package is removed. Node `^24.22.3 || >=26.13.1` is now required.
+- Release reuses successful main-branch CI for the same commit instead of running separate tag CI or repeating the test/build gates. Tag/version validation remains an independent Release gate.
+
 ## [0.2.14] — 2026-11-19
 
 ### Changed
